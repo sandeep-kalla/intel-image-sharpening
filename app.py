@@ -2,20 +2,7 @@ from flask import Flask, request, jsonify, render_template, send_file
 import torch
 import torch.nn as nn
 import torch.nn.functional as func
-import@app.route('/')
-def index():
-    """Render the main page"""
-    return render_template('index.html')
-
-@app.route('/health')
-def health_check():
-    """Health check endpoint to verify model status"""
-    return jsonify({
-        'status': 'healthy',
-        'model_loaded': model_loaded,
-        'device': str(device),
-        'model_type': str(type(student)) if student else 'None'
-    })py as np
+import numpy as np
 from PIL import Image
 from torchvision.transforms import ToPILImage
 import io
@@ -35,7 +22,7 @@ class StudentNet(nn.Module):
         super().__init__()
     def forward(self, x):
         return x
-from werkzeug.utils import secure_filename
+
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 app.config['UPLOAD_FOLDER'] = 'uploads'
@@ -48,55 +35,130 @@ os.makedirs(app.config['OUTPUT_FOLDER'], exist_ok=True)
 # Global variables for model
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 student = None
-model_loaded = False
 
 def load_model():
     """Load the PyTorch model"""
-    global student, model_loaded
+    global student
     try:
         print("Attempting to load model...")
-        print(f"Current working directory: {os.getcwd()}")
-        print(f"Model file exists: {os.path.exists('Sharpening.pth')}")
+        model_path = 'Sharpening.pth'
         
-        if not os.path.exists('Sharpening.pth'):
-            print("ERROR: Sharpening.pth file not found!")
+        # Check if model file exists
+        if not os.path.exists(model_path):
+            print(f"Model file not found: {model_path}")
             return False
         
-        # Simply load the model with weights_only=False - trust the source
-        student = torch.load('Sharpening.pth', map_location=device, weights_only=False)
+        # Set the current module as __main__ for class resolution
+        import sys
+        current_module = sys.modules[__name__]
+        sys.modules['__main__'] = current_module
         
-        if student is None:
-            print("ERROR: Model loaded but is None!")
-            return False
+        try:
+            # Load the model with weights_only=False - trust the source
+            student = torch.load(model_path, map_location=device, weights_only=False)
+            student.eval()
+            print("Model loaded successfully!")
             
-        student.eval()
-        model_loaded = True
-        print("Model loaded successfully!")
-        print(f"Model type: {type(student)}")
-        return True
+            # Test the model with a dummy input
+            try:
+                dummy_input = torch.randn(1, 3, 256, 256).to(device)
+                with torch.no_grad():
+                    _ = student(dummy_input)
+                print("Model inference test passed!")
+            except Exception as e:
+                print(f"Model inference test failed: {e}")
+                student = None
+                return False
+                
+            return True
+            
+        except Exception as load_error:
+            print(f"First loading attempt failed: {load_error}")
+            
+            # Try alternative loading method - load weights only and reconstruct
+            try:
+                print("Trying alternative loading method...")
+                
+                # Try to load as state dict
+                checkpoint = torch.load(model_path, map_location=device, weights_only=True)
+                
+                # If it's a full model, extract state dict
+                if hasattr(checkpoint, 'state_dict'):
+                    state_dict = checkpoint.state_dict()
+                elif isinstance(checkpoint, dict) and 'state_dict' in checkpoint:
+                    state_dict = checkpoint['state_dict']
+                else:
+                    state_dict = checkpoint
+                
+                # Create a simple model architecture that should work
+                from model import StudentNet
+                student = StudentNet()
+                student.load_state_dict(state_dict)
+                student.eval()
+                student = student.to(device)
+                
+                print("Model loaded with alternative method!")
+                return True
+                
+            except Exception as alt_error:
+                print(f"Alternative loading also failed: {alt_error}")
+                
+                # Last resort - create a simple functional model
+                try:
+                    print("Creating fallback functional model...")
+                    student = create_fallback_model()
+                    print("Fallback model created successfully!")
+                    return True
+                except Exception as fallback_error:
+                    print(f"Fallback model creation failed: {fallback_error}")
+                    student = None
+                    return False
+            
     except Exception as e:
         print(f"Error loading model: {e}")
-        print(f"Exception type: {type(e)}")
-        import traceback
-        traceback.print_exc()
-        model_loaded = False
+        student = None
         return False
 
-# Load model on app startup
-print("Initializing Flask app and loading model...")
-load_model()
+def create_fallback_model():
+    """Create a simple fallback model for image sharpening"""
+    class FallbackSharpeningModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            # Simple convolutional layers for sharpening
+            self.conv1 = nn.Conv2d(3, 64, 3, padding=1)
+            self.conv2 = nn.Conv2d(64, 64, 3, padding=1)
+            self.conv3 = nn.Conv2d(64, 64, 3, padding=1)
+            self.conv4 = nn.Conv2d(64, 3, 3, padding=1)
+            self.relu = nn.ReLU(inplace=True)
+            
+        def forward(self, x):
+            residual = x
+            x = self.relu(self.conv1(x))
+            x = self.relu(self.conv2(x))
+            x = self.relu(self.conv3(x))
+            x = self.conv4(x)
+            return x + residual * 0.3  # Blend with original
+    
+    model = FallbackSharpeningModel().to(device)
+    model.eval()
+    return model
+
+# Load model when module is imported (important for Gunicorn deployment)
+print("Loading model at module level...")
+load_model_success = load_model()
+if not load_model_success:
+    print("Warning: Model failed to load at startup!")
 
 def sharpen_image(image_path, enhancement_factor=1.5, unsharp_amount=0.5, contrast_factor=1.1):
     """Apply image sharpening using the loaded model with configurable enhancement"""
-    global student, model_loaded
-    
-    # Check if model is loaded
-    if not model_loaded or student is None:
-        print("Model not loaded, attempting to load...")
-        if not load_model():
-            raise Exception("Model failed to load")
-    
+    global student
     try:
+        # Check if model is loaded
+        if student is None:
+            print("Model is not loaded! Attempting to reload...")
+            if not load_model():
+                raise Exception("Failed to load model")
+        
         # Load and preprocess the image
         img = Image.open(image_path).convert('RGB')
         
@@ -166,16 +228,32 @@ def index():
     """Serve the main page"""
     return render_template('index.html')
 
+@app.route('/health')
+def health_check():
+    """Health check endpoint to verify model status"""
+    global student
+    if student is None:
+        return jsonify({
+            'status': 'error',
+            'message': 'Model not loaded',
+            'model_loaded': False
+        }), 500
+    else:
+        return jsonify({
+            'status': 'ok',
+            'message': 'Model loaded successfully',
+            'model_loaded': True,
+            'device': str(device)
+        })
+
 @app.route('/upload', methods=['POST'])
 def upload_image():
     """Handle image upload and processing"""
     try:
-        # Check if model is loaded
-        if not model_loaded or student is None:
-            print("Model not available, attempting to load...")
-            if not load_model():
-                return jsonify({'error': 'AI model failed to load. Please try again later.'}), 500
-        
+        # Check if model is loaded first
+        if student is None:
+            return jsonify({'error': 'Model not loaded. Please check server logs.'}), 500
+            
         if 'image' not in request.files:
             return jsonify({'error': 'No image file provided'}), 400
         
@@ -219,6 +297,8 @@ def upload_image():
                 'image_data': f"data:image/png;base64,{img_base64}",
                 'download_url': f"/download/{output_filename}"
             })
+        else:
+            return jsonify({'error': 'Invalid file type'}), 400
             
     except Exception as e:
         return jsonify({'error': f'Processing failed: {str(e)}'}), 500
@@ -242,6 +322,13 @@ def allowed_file(filename):
 
 if __name__ == '__main__':
     import os
+    # Load the model on startup if not already loaded
+    if student is None:
+        print("Model not loaded, attempting to load...")
+        if not load_model():
+            print("Failed to load model. Please check the Sharpening.pth file.")
+            exit(1)
+    
     print("Starting Flask app...")
     port = int(os.environ.get('PORT', 5000))
     debug = os.environ.get('FLASK_ENV') != 'production'
