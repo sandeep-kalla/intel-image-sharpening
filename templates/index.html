@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Image Enhancer - Modern Edition</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --accent-glow: #00aaff;
+        --primary-gradient: linear-gradient(135deg, #00aaff 0%, #0077ff 100%);
+        --secondary-gradient: linear-gradient(135deg, #aa00ff 0%, #ff00aa 100%);
+        --success-gradient: linear-gradient(135deg, #00ffaa 0%, #00aaff 100%);
+        --warning-gradient: linear-gradient(135deg, #ffaa00 0%, #ff5500 100%);
+
+        --bg-color: #0d1117;
+        --card-bg: rgba(22, 27, 34, 0.6);
+        --text-primary: #e6edf3;
+        --text-secondary: #7d8590;
+        --border-color: rgba(137, 147, 158, 0.2);
+        --shadow-glow: 0 0 20px rgba(0, 170, 255, 0.15);
+        --shadow-xl: 0 25px 50px rgba(0, 0, 0, 0.25);
+        --border-radius: 16px;
+        --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-primary);
+        min-height: 100vh;
+        overflow: hidden;
+        position: relative;
+      }
+
+      body::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(
+            circle at 15% 25%,
+            rgba(0, 170, 255, 0.2),
+            transparent 40%
+          ),
+          radial-gradient(
+            circle at 85% 75%,
+            rgba(170, 0, 255, 0.2),
+            transparent 40%
+          );
+        animation: aurora 20s infinite linear;
+        z-index: -1;
+      }
+
+      @keyframes aurora {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .app-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        height: 100vh;
+        gap: 0;
+      }
+
+      /* Left Panel - Upload & Controls */
+      .left-panel,
+      .right-panel {
+        background: var(--card-bg);
+        backdrop-filter: blur(30px);
+        display: flex;
+        flex-direction: column;
+        padding: 2.5rem;
+        overflow-y: auto;
+        position: relative;
+      }
+
+      .left-panel {
+        border-right: 1px solid var(--border-color);
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+
+      .header h1 {
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-size: 2.75rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+      }
+
+      .header p {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+      }
+
+      /* Upload Section */
+      .upload-section {
+        border: 2px dashed var(--border-color);
+        border-radius: var(--border-radius);
+        padding: 2.5rem;
+        text-align: center;
+        margin-bottom: 2.5rem;
+        transition: var(--transition);
+        cursor: pointer;
+        background: rgba(0, 0, 0, 0.1);
+        position: relative;
+      }
+
+      .upload-section:hover {
+        border-color: var(--accent-glow);
+        background: rgba(0, 170, 255, 0.05);
+        box-shadow: var(--shadow-glow);
+        transform: translateY(-4px);
+      }
+
+      .upload-section.dragover {
+        border-color: var(--accent-glow);
+        background: rgba(0, 170, 255, 0.1);
+        transform: scale(1.02);
+      }
+
+      .upload-icon {
+        font-size: 3.5rem;
+        color: var(--accent-glow);
+        margin-bottom: 1.5rem;
+        animation: float 4s ease-in-out infinite;
+        text-shadow: 0 0 15px rgba(0, 170, 255, 0.5);
+      }
+
+      .upload-icon i {
+        display: block;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-15px);
+        }
+      }
+
+      .upload-text {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        font-weight: 500;
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      .upload-btn {
+        background: transparent;
+        color: var(--text-primary);
+        border: 2px solid var(--border-color);
+        padding: 0.75rem 2rem;
+        border-radius: 50px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+      }
+
+      .upload-btn:hover {
+        background: var(--accent-glow);
+        border-color: var(--accent-glow);
+        color: white;
+        box-shadow: 0 4px 20px rgba(0, 170, 255, 0.4);
+      }
+
+      .upload-section.upload-success {
+        border-color: #00ffaa;
+        background: rgba(0, 255, 170, 0.1);
+        box-shadow: 0 0 20px rgba(0, 255, 170, 0.2);
+      }
+
+      .upload-success .upload-icon {
+        color: #00ffaa;
+        animation: successPulse 2s ease-in-out infinite;
+      }
+
+      .upload-success .upload-text {
+        color: #e6edf3;
+      }
+      .upload-success .upload-btn {
+        background: rgba(0, 255, 170, 0.2);
+        border-color: rgba(0, 255, 170, 0.5);
+        color: white;
+      }
+
+      .upload-feedback {
+        display: none;
+        color: #00ffaa;
+        font-weight: 600;
+        margin-top: 1rem;
+      }
+
+      /* Custom Scrollbar */
+      .left-panel::-webkit-scrollbar,
+      .right-panel::-webkit-scrollbar {
+        width: 8px;
+      }
+      .left-panel::-webkit-scrollbar-track,
+      .right-panel::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .left-panel::-webkit-scrollbar-thumb,
+      .right-panel::-webkit-scrollbar-thumb {
+        background: var(--accent-glow);
+        border-radius: 10px;
+        border: 2px solid var(--card-bg);
+      }
+      .left-panel::-webkit-scrollbar-thumb:hover,
+      .right-panel::-webkit-scrollbar-thumb:hover {
+        background: #0077ff;
+      }
+
+      .left-panel,
+      .right-panel {
+        scrollbar-width: thin;
+        scrollbar-color: var(--accent-glow) transparent;
+      }
+
+      /* Image Preview & Controls */
+      .image-preview,
+      .enhancement-controls {
+        border: 1px solid var(--border-color);
+        background: rgba(13, 17, 23, 0.5);
+        border-radius: var(--border-radius);
+        margin-bottom: 2rem;
+        display: none;
+      }
+
+      .image-preview.show,
+      .enhancement-controls.show {
+        display: block;
+        animation: fadeInScale 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+
+      @keyframes fadeInScale {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .preview-header {
+        color: var(--text-primary);
+        padding: 1rem 1.5rem;
+        font-weight: 600;
+        text-align: center;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .preview-image {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        background: var(--bg-color);
+      }
+
+      .enhancement-controls {
+        padding: 2rem;
+      }
+
+      .enhancement-controls h3 {
+        text-align: center;
+        margin-bottom: 2rem;
+        color: var(--text-primary);
+        font-weight: 600;
+        font-size: 1.25rem;
+      }
+
+      .control-group {
+        margin-bottom: 1.5rem;
+      }
+      .control-group label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+      .control-group label span:first-child {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .control-value {
+        background: var(--bg-color);
+        color: var(--accent-glow);
+        padding: 0.25rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        border: 1px solid var(--border-color);
+      }
+
+      /* Custom Range Sliders */
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 6px;
+        background: var(--bg-color);
+        border-radius: 3px;
+        outline: none;
+        border: 1px solid var(--border-color);
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border: 3px solid var(--accent-glow);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      input[type="range"]::-webkit-slider-thumb:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 10px var(--accent-glow);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        background: white;
+        border: 3px solid var(--accent-glow);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+
+      /* Action Buttons */
+      .action-btn {
+        width: 100%;
+        padding: 1rem;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        margin-bottom: 1rem;
+        min-height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .btn-primary {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 4px 20px rgba(0, 122, 255, 0.4);
+      }
+
+      .btn-secondary {
+        background: var(--secondary-gradient);
+        color: white;
+        box-shadow: 0 4px 20px rgba(170, 0, 255, 0.4);
+      }
+
+      .action-btn:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 8px 30px rgba(0, 122, 255, 0.5);
+      }
+      .btn-secondary:hover {
+        box-shadow: 0 8px 30px rgba(170, 0, 255, 0.5);
+      }
+      .action-btn:disabled {
+        background: #21262d;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+        color: var(--text-secondary);
+      }
+
+      .action-btn .spinner {
+        display: none;
+        width: 22px;
+        height: 22px;
+        border: 3px solid transparent;
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      .action-btn.loading .spinner {
+        display: inline-block;
+      }
+      @keyframes spin {
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* --- NEW: Welcome Container --- */
+      .welcome-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        flex-direction: column;
+        height: 100%;
+        width: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 2.5rem;
+        transition: opacity 0.5s ease;
+        opacity: 1;
+      }
+
+      .welcome-container.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #plexus-canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+
+      .welcome-content {
+        position: relative;
+        z-index: 2;
+      }
+
+      .welcome-content h2 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: var(--text-primary);
+      }
+
+      .welcome-content p {
+        font-size: 1.1rem;
+        color: var(--text-secondary);
+        max-width: 450px;
+        line-height: 1.6;
+      }
+
+      /* Results Panel */
+      .results-container {
+        display: none;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+
+      .results-container.show {
+        display: flex;
+        flex-direction: column;
+        opacity: 1;
+      }
+
+      .results-header {
+        text-align: center;
+        margin-bottom: 2rem;
+      }
+      .results-header h2 {
+        color: var(--text-primary);
+        font-size: 2rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+      .results-header p {
+        color: var(--text-secondary);
+      }
+
+      .comparison-container {
+        flex: 1;
+        background: var(--bg-color);
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        box-shadow: var(--shadow-xl);
+        position: relative;
+        border: 1px solid var(--border-color);
+        min-height: 400px; /* Ensure container has a height */
+      }
+
+      .image-compare {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      .image-compare img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .image-compare .img-original {
+        z-index: 2;
+        clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+      }
+
+      .comparison-slider {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 4px;
+        height: 100%;
+        background: var(--accent-glow);
+        cursor: col-resize;
+        z-index: 3;
+        transform: translateX(-50%);
+        box-shadow: 0 0 15px var(--accent-glow);
+      }
+
+      .slider-handle {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        height: 44px;
+        background: var(--bg-color);
+        border: 3px solid var(--accent-glow);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        cursor: col-resize;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: var(--accent-glow);
+        transition: var(--transition);
+      }
+
+      .slider-handle::before {
+        content: "↔";
+        font-weight: bold;
+      }
+      .slider-handle:hover {
+        transform: translate(-50%, -50%) scale(1.1);
+        box-shadow: 0 0 20px var(--accent-glow);
+      }
+
+      .comparison-labels {
+        display: flex;
+        justify-content: space-between;
+        padding: 1rem 1.5rem;
+        background: rgba(13, 17, 23, 0.7);
+        border-top: 1px solid var(--border-color);
+      }
+
+      .label-original,
+      .label-sharpened {
+        font-weight: 600;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .label-original {
+        background: var(--warning-gradient);
+      }
+      .label-sharpened {
+        background: var(--success-gradient);
+      }
+
+      /* Download Section */
+      .download-section {
+        margin-top: 2rem;
+        text-align: center;
+      }
+
+      .download-btn {
+        background: var(--success-gradient);
+        color: white;
+        border: none;
+        padding: 1rem 2.5rem;
+        border-radius: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition: var(--transition);
+        box-shadow: 0 4px 20px rgba(0, 255, 170, 0.4);
+      }
+
+      .download-btn:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 8px 30px rgba(0, 255, 170, 0.5);
+        text-decoration: none;
+        color: white;
+      }
+
+      /* Loading Overlay & Status */
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(13, 17, 23, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        backdrop-filter: blur(10px);
+      }
+      .loading-overlay.show {
+        display: flex;
+      }
+      .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(255, 255, 255, 0.2);
+        border-top-color: var(--accent-glow);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1.5rem;
+      }
+      .loading-text {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+      .loading-subtext {
+        color: var(--text-secondary);
+      }
+
+      .status-message {
+        position: fixed;
+        top: 2rem;
+        right: 2rem;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        color: white;
+        font-weight: 600;
+        z-index: 1000;
+        transform: translateX(calc(100% + 2rem));
+        transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        box-shadow: var(--shadow-xl);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(20px);
+      }
+      .status-message.show {
+        transform: translateX(0);
+      }
+      .status-message.error {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+      }
+      .status-message.success {
+        background: var(--success-gradient);
+      }
+
+      .progress-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        z-index: 1001;
+        display: none;
+      }
+      .progress-bar {
+        height: 100%;
+        background: var(--primary-gradient);
+        width: 0%;
+        transition: width 0.3s ease;
+        box-shadow: 0 0 10px var(--accent-glow);
+      }
+
+      /* Responsive */
+      @media (max-width: 1024px) {
+        .app-container {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          overflow-y: auto;
+          height: auto;
+        }
+        body {
+          overflow: auto;
+        }
+        .left-panel {
+          border-right: none;
+          border-bottom: 1px solid var(--border-color);
+        }
+        .left-panel,
+        .right-panel {
+          padding: 1.5rem;
+          height: auto;
+        }
+        .header h1 {
+          font-size: 2.25rem;
+        }
+        .welcome-container {
+          position: relative;
+          height: 400px;
+        }
+        .comparison-container {
+          height: 400px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Progress Bar -->
+    <div class="progress-container" id="progressContainer">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Processing your image...</div>
+        <div class="loading-subtext">
+          Our AI is enhancing your image quality
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Messages -->
+    <div class="status-message" id="statusMessage"></div>
+
+    <div class="app-container">
+      <!-- Left Panel - Upload & Controls -->
+      <div class="left-panel">
+        <div class="header">
+          <h1><i class="fas fa-magic-wand-sparkles"></i> AI Image Enhancer</h1>
+          <p>Transform your images with cutting-edge AI technology</p>
+        </div>
+
+        <div class="upload-section" id="uploadSection">
+          <div class="upload-icon" id="uploadIcon">
+            <i class="fas fa-cloud-upload-alt"></i>
+          </div>
+          <div class="upload-text" id="uploadText">
+            Drag & drop your image or click to browse
+          </div>
+          <input
+            type="file"
+            id="fileInput"
+            class="file-input"
+            accept="image/*"
+          />
+          <button
+            class="upload-btn"
+            id="uploadBtn"
+            onclick="document.getElementById('fileInput').click()"
+          >
+            <i class="fas fa-folder-open"></i> Choose Image
+          </button>
+          <div class="upload-feedback" id="uploadFeedback"></div>
+        </div>
+
+        <!-- Image Preview -->
+        <div class="image-preview" id="imagePreview">
+          <div class="preview-header">
+            <i class="fas fa-image"></i> Selected Image
+          </div>
+          <img id="originalImage" src="" alt="Original" class="preview-image" />
+        </div>
+
+        <!-- Enhancement Controls -->
+        <div class="enhancement-controls" id="enhancementControls">
+          <h3><i class="fas fa-sliders"></i> Enhancement Settings</h3>
+
+          <div class="control-group">
+            <label for="enhancementFactor">
+              <span><i class="fas fa-bolt"></i> Enhancement Strength</span>
+              <span class="control-value" id="enhancementValue">1.5x</span>
+            </label>
+            <input
+              type="range"
+              id="enhancementFactor"
+              min="0.5"
+              max="3.0"
+              step="0.1"
+              value="1.5"
+            />
+          </div>
+
+          <div class="control-group">
+            <label for="unsharpAmount">
+              <span><i class="fas fa-adjust"></i> Unsharp Masking</span>
+              <span class="control-value" id="unsharpValue">0.5</span>
+            </label>
+            <input
+              type="range"
+              id="unsharpAmount"
+              min="0"
+              max="1.0"
+              step="0.1"
+              value="0.5"
+            />
+          </div>
+
+          <div class="control-group">
+            <label for="contrastFactor">
+              <span><i class="fas fa-sun"></i> Contrast Boost</span>
+              <span class="control-value" id="contrastValue">1.1x</span>
+            </label>
+            <input
+              type="range"
+              id="contrastFactor"
+              min="1.0"
+              max="1.5"
+              step="0.05"
+              value="1.1"
+            />
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <button
+          class="action-btn btn-primary"
+          id="processBtn"
+          onclick="processImage()"
+        >
+          <div class="spinner"></div>
+          <i class="fas fa-magic"></i> Enhance Image
+        </button>
+
+        <button
+          class="action-btn btn-secondary"
+          id="reprocessBtn"
+          onclick="reprocessWithSettings()"
+          style="display: none"
+        >
+          <div class="spinner"></div>
+          <i class="fas fa-redo"></i> Apply Settings
+        </button>
+      </div>
+
+      <!-- Right Panel - Results -->
+      <div class="right-panel">
+        <!-- NEW: Welcome Container -->
+        <div class="welcome-container" id="welcomeContainer">
+          <canvas id="plexus-canvas"></canvas>
+          <div class="welcome-content">
+            <h2>
+              <i class="fas fa-sparkles"></i> Unlock Your Image's Potential
+            </h2>
+            <p>
+              Upload an image to experience the power of our AI. <br />
+              Let's create something stunning together.
+            </p>
+          </div>
+        </div>
+
+        <!-- Results Container -->
+        <div class="results-container" id="resultsContainer">
+          <div class="results-header">
+            <h2><i class="fas fa-eye"></i> Before vs After</h2>
+            <p>Drag the slider to see the amazing transformation</p>
+          </div>
+
+          <div class="comparison-container">
+            <div class="image-compare" id="imageCompare">
+              <img
+                class="img-sharpened"
+                id="compareSharpened"
+                src=""
+                alt="Sharpened"
+              />
+              <img
+                class="img-original"
+                id="compareOriginal"
+                src=""
+                alt="Original"
+              />
+              <div class="comparison-slider" id="comparisonSlider" tabindex="0">
+                <div class="slider-handle"></div>
+              </div>
+            </div>
+            <div class="comparison-labels">
+              <span class="label-original"
+                ><i class="fas fa-image"></i> Original</span
+              >
+              <span class="label-sharpened"
+                ><i class="fas fa-sparkles"></i> Enhanced</span
+              >
+            </div>
+          </div>
+
+          <div class="download-section">
+            <a class="download-btn" id="downloadBtn" href="#" download>
+              <i class="fas fa-download"></i> Download Enhanced Image
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let selectedFile = null;
+      let downloadUrl = null;
+      let processingTimeout = null;
+
+      // --- ALL JAVASCRIPT IS BELOW ---
+
+      // Enhanced file input change handler
+      document
+        .getElementById("fileInput")
+        .addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          if (file) {
+            handleFileSelection(file);
+          }
+        });
+
+      // Enhanced drag and drop functionality
+      const uploadSection = document.getElementById("uploadSection");
+      ["dragover", "dragleave", "drop"].forEach((eventName) => {
+        uploadSection.addEventListener(
+          eventName,
+          (e) => e.preventDefault(),
+          false
+        );
+      });
+
+      uploadSection.addEventListener("dragover", () =>
+        uploadSection.classList.add("dragover")
+      );
+      uploadSection.addEventListener("dragleave", () =>
+        uploadSection.classList.remove("dragover")
+      );
+      uploadSection.addEventListener("drop", (e) => {
+        uploadSection.classList.remove("dragover");
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          handleFileSelection(files[0]);
+        }
+      });
+
+      function handleFileSelection(file) {
+        if (!file.type.startsWith("image/")) {
+          showMessage("Please select a valid image file.", "error");
+          return;
+        }
+        if (file.size > 16 * 1024 * 1024) {
+          showMessage("File size must be less than 16MB.", "error");
+          return;
+        }
+        selectedFile = file;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          document.getElementById("originalImage").src = e.target.result;
+          showImagePreview();
+          updateUploadSectionSuccess();
+          hideMessage();
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function updateUploadSectionSuccess() {
+        const uploadSection = document.getElementById("uploadSection");
+        uploadSection.classList.add("upload-success");
+        document.getElementById("uploadIcon").innerHTML =
+          '<i class="fas fa-check-circle"></i>';
+        document.getElementById("uploadText").textContent =
+          "Image ready! Adjust settings or click Enhance.";
+        document.getElementById("uploadBtn").innerHTML =
+          '<i class="fas fa-sync-alt"></i> Change Image';
+        const feedback = document.getElementById("uploadFeedback");
+        feedback.textContent = "Upload successful!";
+        feedback.style.display = "block";
+      }
+
+      function showImagePreview() {
+        document.getElementById("imagePreview").classList.add("show");
+        document.getElementById("enhancementControls").classList.add("show");
+
+        // Hide results and show welcome screen
+        document.getElementById("resultsContainer").classList.remove("show");
+        document.getElementById("welcomeContainer").classList.remove("hidden");
+
+        document.getElementById("reprocessBtn").style.display = "none";
+      }
+
+      async function processImage() {
+        if (!selectedFile) {
+          showMessage("Please select an image first.", "error");
+          return;
+        }
+        const processBtn = document.getElementById("processBtn");
+        showLoadingState(processBtn, "Enhancing...");
+        showLoadingOverlay();
+        startProgressAnimation();
+
+        try {
+          const formData = new FormData();
+          formData.append("image", selectedFile);
+          const response = await fetch("/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const result = await response.json();
+
+          if (result.success) {
+            await setupImageComparison(
+              document.getElementById("originalImage").src,
+              result.image_data
+            );
+            document.getElementById("downloadBtn").href = result.download_url;
+            downloadUrl = result.download_url;
+            showResults();
+            showMessage("Image enhanced successfully! 🎉", "success");
+          } else {
+            showMessage(result.error || "Failed to process image.", "error");
+          }
+        } catch (error) {
+          showMessage("Network error. Please try again.", "error");
+          console.error("Error:", error);
+        } finally {
+          hideLoadingState(
+            processBtn,
+            '<i class="fas fa-magic"></i> Enhance Image'
+          );
+          hideLoadingOverlay();
+          stopProgressAnimation();
+        }
+      }
+
+      async function reprocessWithSettings() {
+        if (!selectedFile) {
+          showMessage("Please select an image first.", "error");
+          return;
+        }
+        const enhancementFactor =
+          document.getElementById("enhancementFactor").value;
+        const unsharpAmount = document.getElementById("unsharpAmount").value;
+        const contrastFactor = document.getElementById("contrastFactor").value;
+        const reprocessBtn = document.getElementById("reprocessBtn");
+        showLoadingState(reprocessBtn, "Applying...");
+        showLoadingOverlay();
+        startProgressAnimation();
+
+        try {
+          const formData = new FormData();
+          formData.append("image", selectedFile);
+          formData.append("enhancement_factor", enhancementFactor);
+          formData.append("unsharp_amount", unsharpAmount);
+          formData.append("contrast_factor", contrastFactor);
+          const response = await fetch("/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const result = await response.json();
+
+          if (result.success) {
+            await setupImageComparison(
+              document.getElementById("originalImage").src,
+              result.image_data
+            );
+            document.getElementById("downloadBtn").href = result.download_url;
+            showMessage("Settings applied successfully! ✨", "success");
+          } else {
+            showMessage(result.error || "Failed to reprocess image.", "error");
+          }
+        } catch (error) {
+          showMessage("Network error. Please try again.", "error");
+          console.error("Error:", error);
+        } finally {
+          hideLoadingState(
+            reprocessBtn,
+            '<i class="fas fa-redo"></i> Apply Settings'
+          );
+          hideLoadingOverlay();
+          stopProgressAnimation();
+        }
+      }
+
+      function showLoadingState(button, text) {
+        button.disabled = true;
+        button.classList.add("loading");
+        button.innerHTML = `<div class="spinner"></div><span>${text}</span>`;
+      }
+
+      function hideLoadingState(button, originalText) {
+        button.disabled = false;
+        button.classList.remove("loading");
+        button.innerHTML = originalText;
+      }
+
+      function showLoadingOverlay() {
+        document.getElementById("loadingOverlay").classList.add("show");
+      }
+      function hideLoadingOverlay() {
+        document.getElementById("loadingOverlay").classList.remove("show");
+      }
+
+      function startProgressAnimation() {
+        const progressContainer = document.getElementById("progressContainer");
+        const progressBar = document.getElementById("progressBar");
+        progressContainer.style.display = "block";
+        progressBar.style.width = "0%";
+        let progress = 0;
+        processingTimeout = setInterval(() => {
+          progress += Math.random() * 15;
+          if (progress > 90) progress = 90;
+          progressBar.style.width = progress + "%";
+        }, 200);
+      }
+
+      function stopProgressAnimation() {
+        const progressContainer = document.getElementById("progressContainer");
+        const progressBar = document.getElementById("progressBar");
+        if (processingTimeout) clearInterval(processingTimeout);
+        processingTimeout = null;
+        progressBar.style.width = "100%";
+        setTimeout(() => {
+          progressContainer.style.display = "none";
+          progressBar.style.width = "0%";
+        }, 500);
+      }
+
+      async function setupImageComparison(originalSrc, sharpenedSrc) {
+        const originalImg = document.getElementById("compareOriginal");
+        const sharpenedImg = document.getElementById("compareSharpened");
+        originalImg.src = originalSrc;
+        sharpenedImg.src = sharpenedSrc;
+        return new Promise((resolve) => {
+          let loaded = 0;
+          const onImageLoad = () => {
+            if (++loaded === 2) {
+              initializeComparisonSlider();
+              resolve();
+            }
+          };
+          originalImg.onload = onImageLoad;
+          sharpenedImg.onload = onImageLoad;
+        });
+      }
+
+      function showResults() {
+        document.getElementById("welcomeContainer").classList.add("hidden"); // Hide welcome
+        document.getElementById("resultsContainer").classList.add("show");
+        document.getElementById("reprocessBtn").style.display = "flex";
+      }
+
+      function initializeComparisonSlider() {
+        const slider = document.getElementById("comparisonSlider");
+        const container = document.getElementById("imageCompare");
+        const originalImg = document.getElementById("compareOriginal");
+        let isDragging = false;
+        const updateClipPath = (x) => {
+          const rect = container.getBoundingClientRect();
+          const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100));
+          originalImg.style.clipPath = `polygon(0 0, ${percentage}% 0, ${percentage}% 100%, 0 100%)`;
+          slider.style.left = `${percentage}%`;
+        };
+        const onDragStart = (e) => {
+          isDragging = true;
+          e.preventDefault();
+        };
+        const onDragMove = (e) => {
+          if (!isDragging) return;
+          const rect = container.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          updateClipPath(clientX - rect.left);
+        };
+        const onDragEnd = () => {
+          isDragging = false;
+        };
+        slider.addEventListener("mousedown", onDragStart);
+        slider.addEventListener("touchstart", onDragStart, { passive: false });
+        document.addEventListener("mousemove", onDragMove);
+        document.addEventListener("touchmove", onDragMove, { passive: false });
+        document.addEventListener("mouseup", onDragEnd);
+        document.addEventListener("touchend", onDragEnd);
+      }
+
+      function showMessage(message, type) {
+        const statusMessage = document.getElementById("statusMessage");
+        statusMessage.textContent = message;
+        statusMessage.className = `status-message ${type} show`;
+        setTimeout(() => hideMessage(), 4000);
+      }
+
+      function hideMessage() {
+        document.getElementById("statusMessage").classList.remove("show");
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        // Slider value updates
+        const sliders = [
+          {
+            id: "enhancementFactor",
+            el: document.getElementById("enhancementValue"),
+            suffix: "x",
+          },
+          {
+            id: "unsharpAmount",
+            el: document.getElementById("unsharpValue"),
+            suffix: "",
+          },
+          {
+            id: "contrastFactor",
+            el: document.getElementById("contrastValue"),
+            suffix: "x",
+          },
+        ];
+        sliders.forEach((s) => {
+          const sliderEl = document.getElementById(s.id);
+          if (sliderEl)
+            sliderEl.addEventListener("input", function () {
+              s.el.textContent = this.value + s.suffix;
+            });
+        });
+
+        // --- NEW: Plexus Animation Script ---
+        const canvas = document.getElementById("plexus-canvas");
+        const ctx = canvas.getContext("2d");
+        let animationFrameId;
+
+        function resizeCanvas() {
+          canvas.width = canvas.offsetWidth;
+          canvas.height = canvas.offsetHeight;
+        }
+
+        let mouse = { x: undefined, y: undefined };
+        canvas.addEventListener("mousemove", (event) => {
+          const rect = canvas.getBoundingClientRect();
+          mouse.x = event.clientX - rect.left;
+          mouse.y = event.clientY - rect.top;
+        });
+        canvas.addEventListener("mouseleave", () => {
+          mouse.x = undefined;
+          mouse.y = undefined;
+        });
+
+        let particlesArray = [];
+        const numberOfParticles = 40;
+        const connectDistance = 120;
+        const mouseConnectDistance = 150;
+
+        class Particle {
+          constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = 2;
+            this.speedX = (Math.random() * 1 - 0.5) * 0.5;
+            this.speedY = (Math.random() * 1 - 0.5) * 0.5;
+          }
+          update() {
+            if (this.x > canvas.width || this.x < 0) this.speedX = -this.speedX;
+            if (this.y > canvas.height || this.y < 0)
+              this.speedY = -this.speedY;
+            this.x += this.speedX;
+            this.y += this.speedY;
+          }
+          draw() {
+            ctx.fillStyle = "rgba(0, 170, 255, 0.8)";
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        function init() {
+          particlesArray = [];
+          for (let i = 0; i < numberOfParticles; i++) {
+            particlesArray.push(new Particle());
+          }
+        }
+
+        function connect() {
+          for (let a = 0; a < particlesArray.length; a++) {
+            for (let b = a; b < particlesArray.length; b++) {
+              const dx = particlesArray[a].x - particlesArray[b].x;
+              const dy = particlesArray[a].y - particlesArray[b].y;
+              const distance = Math.sqrt(dx * dx + dy * dy);
+              if (distance < connectDistance) {
+                ctx.strokeStyle = `rgba(0, 170, 255, ${
+                  1 - distance / connectDistance
+                })`;
+                ctx.lineWidth = 0.5;
+                ctx.beginPath();
+                ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                ctx.stroke();
+              }
+            }
+            if (mouse.x !== undefined) {
+              const dx = particlesArray[a].x - mouse.x;
+              const dy = particlesArray[a].y - mouse.y;
+              const distance = Math.sqrt(dx * dx + dy * dy);
+              if (distance < mouseConnectDistance) {
+                ctx.strokeStyle = `rgba(0, 170, 255, ${
+                  1 - distance / mouseConnectDistance
+                })`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                ctx.lineTo(mouse.x, mouse.y);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        function animate() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (let i = 0; i < particlesArray.length; i++) {
+            particlesArray[i].update();
+            particlesArray[i].draw();
+          }
+          connect();
+          animationFrameId = requestAnimationFrame(animate);
+        }
+
+        // Observer to start/stop animation
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (entries[0].isIntersecting) {
+              resizeCanvas();
+              init();
+              if (!animationFrameId) animate();
+            } else {
+              cancelAnimationFrame(animationFrameId);
+              animationFrameId = null;
+            }
+          },
+          { threshold: 0.1 }
+        );
+
+        observer.observe(canvas);
+        window.addEventListener("resize", () => {
+          if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+          }
+          resizeCanvas();
+          init();
+          animate();
+        });
+      });
+    </script>
+  </body>
+</html>
