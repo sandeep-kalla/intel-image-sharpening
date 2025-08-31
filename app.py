@@ -2,7 +2,20 @@ from flask import Flask, request, jsonify, render_template, send_file
 import torch
 import torch.nn as nn
 import torch.nn.functional as func
-import numpy as np
+import@app.route('/')
+def index():
+    """Render the main page"""
+    return render_template('index.html')
+
+@app.route('/health')
+def health_check():
+    """Health check endpoint to verify model status"""
+    return jsonify({
+        'status': 'healthy',
+        'model_loaded': model_loaded,
+        'device': str(device),
+        'model_type': str(type(student)) if student else 'None'
+    })py as np
 from PIL import Image
 from torchvision.transforms import ToPILImage
 import io
@@ -35,23 +48,54 @@ os.makedirs(app.config['OUTPUT_FOLDER'], exist_ok=True)
 # Global variables for model
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 student = None
+model_loaded = False
 
 def load_model():
     """Load the PyTorch model"""
-    global student
+    global student, model_loaded
     try:
         print("Attempting to load model...")
+        print(f"Current working directory: {os.getcwd()}")
+        print(f"Model file exists: {os.path.exists('Sharpening.pth')}")
+        
+        if not os.path.exists('Sharpening.pth'):
+            print("ERROR: Sharpening.pth file not found!")
+            return False
+        
         # Simply load the model with weights_only=False - trust the source
         student = torch.load('Sharpening.pth', map_location=device, weights_only=False)
+        
+        if student is None:
+            print("ERROR: Model loaded but is None!")
+            return False
+            
         student.eval()
+        model_loaded = True
         print("Model loaded successfully!")
+        print(f"Model type: {type(student)}")
         return True
     except Exception as e:
         print(f"Error loading model: {e}")
+        print(f"Exception type: {type(e)}")
+        import traceback
+        traceback.print_exc()
+        model_loaded = False
         return False
+
+# Load model on app startup
+print("Initializing Flask app and loading model...")
+load_model()
 
 def sharpen_image(image_path, enhancement_factor=1.5, unsharp_amount=0.5, contrast_factor=1.1):
     """Apply image sharpening using the loaded model with configurable enhancement"""
+    global student, model_loaded
+    
+    # Check if model is loaded
+    if not model_loaded or student is None:
+        print("Model not loaded, attempting to load...")
+        if not load_model():
+            raise Exception("Model failed to load")
+    
     try:
         # Load and preprocess the image
         img = Image.open(image_path).convert('RGB')
@@ -126,6 +170,12 @@ def index():
 def upload_image():
     """Handle image upload and processing"""
     try:
+        # Check if model is loaded
+        if not model_loaded or student is None:
+            print("Model not available, attempting to load...")
+            if not load_model():
+                return jsonify({'error': 'AI model failed to load. Please try again later.'}), 500
+        
         if 'image' not in request.files:
             return jsonify({'error': 'No image file provided'}), 400
         
@@ -192,11 +242,7 @@ def allowed_file(filename):
 
 if __name__ == '__main__':
     import os
-    # Load the model on startup
-    if load_model():
-        print("Starting Flask app...")
-        port = int(os.environ.get('PORT', 5000))
-        debug = os.environ.get('FLASK_ENV') != 'production'
-        app.run(debug=debug, host='0.0.0.0', port=port)
-    else:
-        print("Failed to load model. Please check the Sharpening.pth file.")
+    print("Starting Flask app...")
+    port = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_ENV') != 'production'
+    app.run(debug=debug, host='0.0.0.0', port=port)
